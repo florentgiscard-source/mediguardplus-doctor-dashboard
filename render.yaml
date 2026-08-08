@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: mediguardplus-doctor
+    runtime: docker
+    repo: https://github.com/florentgiscard-source/mediguardplus-doctor-dashboard
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: VITE_API_URL
+        value: https://api.mediguardplus.app
+    domains:
+      - name: medecin.mediguardplus.app

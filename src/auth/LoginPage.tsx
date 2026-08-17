@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useCooldown } from '../hooks/useRateLimitedRequest';
+import { parseRetryAfterMs } from '../services/rateLimit';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -21,6 +23,21 @@ export default function LoginPage() {
   const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const { remainingSeconds, isActive, setCooldown } = useCooldown();
+
+  const handleBlocked = (res: Response): boolean => {
+    if (res.status === 429 || res.status === 423) {
+      const retryAfterMs = parseRetryAfterMs(res.headers) || 60_000;
+      setCooldown(retryAfterMs);
+      setError(
+        res.status === 423
+          ? 'Compte temporairement verrouillé. Réessayez plus tard.'
+          : 'Trop de tentatives. Réessayez plus tard.',
+      );
+      return true;
+    }
+    return false;
+  };
 
   const handleLogin = async (code: string | null) => {
     const res = await fetch(`${API_BASE}/auth/doctor-admin/login`, {
@@ -29,6 +46,7 @@ export default function LoginPage() {
       credentials: 'include',
       body: JSON.stringify({ email, password, twoFactorCode: code }),
     });
+    if (handleBlocked(res)) return;
     const data = await res.json();
 
     if (res.status === 400 && data.error && data.error.includes('2FA')) {
@@ -56,6 +74,7 @@ export default function LoginPage() {
         Authorization: `Bearer ${setupToken}`,
       },
     });
+    if (handleBlocked(res)) return;
     const data = await res.json();
     if (res.status === 409) {
       setPhase('2fa');
@@ -78,6 +97,7 @@ export default function LoginPage() {
       },
       body: JSON.stringify({ code: twoFactorCode }),
     });
+    if (handleBlocked(res)) return;
     const data = await res.json();
     if (!res.ok) {
       throw new Error(data.error || 'Code 2FA invalide');
@@ -158,10 +178,10 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={loading}
+                disabled={loading || isActive}
                 className="w-full bg-medical-700 text-white py-2.5 rounded-lg hover:bg-medical-800 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                {loading ? 'Vérification...' : phase === 'setup' ? 'Générer le QR code' : 'Confirmer et activer'}
+                {isActive ? `Réessayez dans ${remainingSeconds}s` : loading ? 'Vérification...' : phase === 'setup' ? 'Générer le QR code' : 'Confirmer et activer'}
               </button>
             </div>
           ) : (
@@ -204,10 +224,10 @@ export default function LoginPage() {
               )}
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || isActive}
                 className="w-full bg-medical-700 text-white py-2.5 rounded-lg hover:bg-medical-800 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-colors"
               >
-                {loading ? 'Connexion en cours...' : phase === '2fa' ? 'Vérifier le code' : 'Se connecter'}
+                {isActive ? `Réessayez dans ${remainingSeconds}s` : loading ? 'Connexion en cours...' : phase === '2fa' ? 'Vérifier le code' : 'Se connecter'}
               </button>
             </form>
           )}

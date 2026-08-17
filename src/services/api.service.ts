@@ -1,5 +1,7 @@
 import type { Doctor, DoctorPayload, ApiListResponse } from '../types';
 
+import { parseRetryAfterMs, readJsonSafe, saveGlobalCooldown, RateLimitedError } from './rateLimit';
+
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 const CSRF_COOKIE_NAME = 'mediguardplus_csrf';
 
@@ -26,8 +28,19 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     throw new Error('Session expirée');
   }
 
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  if (res.status === 429 || res.status === 423) {
+    const retryAfterMs = parseRetryAfterMs(res.headers) || 60_000;
+    saveGlobalCooldown(retryAfterMs);
+    const body = await readJsonSafe(res);
+    throw new RateLimitedError(
+      res.status,
+      (body?.error as string) || (res.status === 423 ? 'Compte temporairement verrouillé. Réessayez plus tard.' : 'Trop de requêtes. Réessayez plus tard.'),
+      retryAfterMs,
+    );
+  }
+
+  const data = await readJsonSafe(res);
+  if (!res.ok) throw new Error((data?.error as string) || `Erreur ${res.status}`);
   return data as T;
 }
 

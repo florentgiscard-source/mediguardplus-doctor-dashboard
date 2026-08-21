@@ -8,6 +8,6 @@ services:
     healthCheckPath: /
     envVars:
       - key: VITE_API_URL
-        value: https://api.mediguardplus.app
+        value: https://mediguardplus-backend.onrender.com/api/v1
     domains:
       - medecin.mediguardplus.app

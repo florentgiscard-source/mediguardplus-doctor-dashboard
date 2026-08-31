@@ -1,4 +1,4 @@
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://api.mediguardci.com/api/v1';
 
 export interface SessionUser {
   authenticated: boolean;

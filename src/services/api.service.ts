@@ -2,7 +2,7 @@ import type { Doctor, DoctorPayload, ApiListResponse } from '../types';
 
 import { parseRetryAfterMs, readJsonSafe, saveGlobalCooldown, RateLimitedError } from './rateLimit';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://api.mediguardci.com/api/v1';
 const CSRF_COOKIE_NAME = 'mediguardplus_csrf';
 
 function getCsrfToken(): string | null {

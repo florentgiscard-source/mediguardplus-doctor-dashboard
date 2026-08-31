@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useCooldown } from '../hooks/useRateLimitedRequest';
 import { parseRetryAfterMs } from '../services/rateLimit';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://api.mediguardci.com/api/v1';
 
 type Phase = 'login' | '2fa' | 'setup' | 'confirm';
 
